@@ -1,70 +1,31 @@
 # crispri-collateral
 
-Flag hits from a CRISPRi screen whose signal may come from a neighbouring gene.
+Flag human CRISPRi screen hits for follow-up when a neighbouring gene could contribute to the phenotype. The package reports proximity and repression evidence separately. A flag does not identify the cause of a phenotype.
 
-Takes a hit list, a reference annotation and a table of measured collateral
-effects. Neighbours are matched from the annotation, not stored.
-
-The wheel includes the [4 December 2026 reference tables](crispri_collateral/data/README.md) in `crispri_collateral/data/`. No separate download is needed. Run `python -m pip show -f crispri-collateral` to find the installed files. The bundled `gene_tss.tsv.gz` and `common_essential.tsv` can be passed to `--genes` and `--essential`. The CLI does not yet read the bundled atlas evidence: its `--evidence` option expects the separate schema below.
+## Annotating hits from an atlas screen
 
 ```bash
-crispri-collateral hits.tsv \
-    -g gencode.gtf.gz \
-    -e pair_effects.tsv \
-    -s essential_genes.tsv \
-    --cell-line K562 \
-    -o flagged.tsv
+crispri-collateral hits.tsv --screen K562_GWPS_RAW_FULL -o hit_flags.tsv --pairs-out pair_details.tsv.gz
 ```
 
-```python
-from crispri_collateral import annotate, read_annotation
-hits, pairs = annotate(hits_df, read_annotation("gencode.gtf.gz"),
-                       evidence=effects_df, essential=essential_df, cell_line="K562")
-```
+The hit table needs a `gene`, `gene_symbol`, `target`, `target_gene`, or `symbol` column. The package includes the [4 December reference tables](crispri_collateral/data/README.md); no separate download is needed. The screen must be `K562_GWPS_RAW_FULL`, `RPE1_RAW_FULL`, `HCT116`, `HEK293T`, `STEMCELL` (KOLF2.1J), `TCELL_Rest`, `TCELL_Stim8hr`, or `TCELL_Stim48hr` for the bundled atlas. Use `--atlas-file` with `--screen` to supply an identically structured table. The Python entry point is `annotate_screen`.
 
-## Inputs
+Screen mode retains every input row and the original identifier. It resolves gene IDs and unique case-insensitive current or historical symbols. Ambiguous identifiers are not assigned a locus. Candidates include annotated genes within 50 kb of the target's gene TSS **and** directed pairs inside the selected screen's upstream 50 kb guide window (gene or transcript TSS). A guide-proximal pair can enter even when gene-TSS geometry alone would miss it. Only `status=measurable`, `measurement_within_50kb=True`, and a finite matched contrast can supply repression evidence. The effect is the neighbour log₂ fold change minus the expression-matched distant-gene reference. Other screens' effects do not classify the selected screen.
 
-| argument | columns |
-| --- | --- |
-| hits | one of `gene`, `gene_symbol`, `target`, `target_gene`, `symbol` |
-| `-g/--genes` | GTF, or TSV with `gene_symbol, chrom, strand, tss` |
-| `-e/--evidence` | `target_gene, neighbour_gene, dataset, effect, effect_se` |
-| `-s/--essential` | `gene_symbol, scope, essential`; scope is `common` or a cell line |
+| Colour | Rule in screen mode, in priority order |
+|---|---|
+| Black | Common-essential neighbour within a 1 kb **gene-TSS** gap (or cell-line override if supplied). |
+| Red | Other neighbour within that 1 kb gap. Neither proximity colour requires expression or a measured effect. |
+| Amber (orange) | Eligible same-screen contrast ≤ −0.10 log₂. A descriptive effect-size threshold, not a significance or recurrence call. |
+| Grey | Missing, incomplete or inconclusive evidence; inspect `reason` and `identifier_status`. No gene match or no neighbour returned is grey. |
+| Green | Adequate independent coverage and a 95% interval for the contrast whose lower end is strictly above −0.10. No eligible pair left inconclusive. |
 
-Pairs are directed: targeting A and measuring B is a different row from
-targeting B and measuring A.
+For **optional** same-screen green assessment, a custom atlas may supply `contrast_ci95_low`, `contrast_ci95_high`, and `n_independent_replicates`. Supply biologically appropriate replicate-based two-sided 95% intervals for the *same matched contrast*, with at least three independent biological replicates, not cells. The bundled atlas lacks such intervals, so it cannot establish green. Conditional counting variance with controls fixed, a reference-distribution SD, and a nonsignificant p-value are not substitutes. A hit-level green describes the evaluated candidate set, not genome-wide absence of collateral effects.
 
-## Flags
+`candidate_neighbour` is a follow-up candidate. A hit receives its highest-priority pair flag; grey takes precedence over green. Among ties the most negative eligible contrast is shown first, then the shorter gene-TSS gap, then locus ID. `n_candidates`, `n_measurable`, and `n_meeting_repression_threshold` include all candidate pairs, even if a black or red flag takes precedence. The pair table retains each neighbour, its status, both distance definitions, raw and matched effects, overlap annotations, and the reason for its flag. Inspect other screens separately when asking about replication.
 
-| flag | fires when |
-| --- | --- |
-| `black` | consistently co-repressed across datasets at any distance, or an essential neighbour inside the close window |
-| `red` | any neighbour inside the close window, on geometry alone |
-| `amber` | measured or predicted collateral past the amber threshold, not consistent |
-| `green` | evaluable in at least `GREEN_MIN_K` datasets with no collateral effect |
-| `grey` | no evidence either way |
+## Other screens and independent pooled evidence
 
-An unmeasured pair outside the close window with no model prediction is `grey`.
-`grey` outranks `green` when a hit takes the worst flag across its neighbours.
-Known issue in this draft: an input gene with no matching pair, including an
-unrecognised symbol, is currently returned as `green`. An unrecognised symbol
-should be `grey` (`gene_not_found`).
-`black` and `red` are not nested, and name the action rather than a severity.
+Without `--screen` the original annotation/pooled-evidence mode is available. `-g/--genes` accepts a GTF or a TSV with `gene_symbol, chrom, strand, tss`; the bundled annotation is the default. `--essential` accepts `gene_symbol, scope, essential`, where scope is `common` or the value of `--cell-line`. `--evidence` expects `target_gene, neighbour_gene, dataset, effect, effect_se`: one valid effect and positive SE per directed pair per independent dataset. Do not pass repeated conditions from the same donors as independent studies. Do not pass the bundled screen table to this pooling interface. The Python entry point is `annotate`.
 
-Pooling across datasets is DerSimonian-Laird tau^2 with modified Hartung-Knapp
-variance, per pair. Verified against a scalar reference implementation to
-within 1e-12; ~1.6s for 200k pairs across 8 datasets.
-
-## Thresholds
-
-The module constants at the top of `core.py` are all PROVISIONAL. Nothing has
-been calibrated. The two that matter most are what counts as "consistently
-co-repressed" and which essential gene list to use.
-
-## Not done
-
-- Neighbour class is not used. At 0-1 kb most neighbours are shared-locus
-  (antisense, readthrough, overlapping models) rather than independent coding
-  genes, and those probably should not get the same colour.
-- Distances are annotation TSS to annotation TSS. No guide-library input, so
-  the real guide anchor is not used.
+Pooling uses DerSimonian–Laird between-study variance and modified Hartung–Knapp intervals. Strong, consistent pooled repression can give black; pooled or predicted effects ≤ −0.10 can give amber. Green requires at least three valid independent datasets and a pooled 95% lower confidence limit above −0.10, and every candidate must meet the green rule. No gene or no pair is grey. All thresholds remain provisional.

@@ -78,8 +78,8 @@ def test_unmeasured_is_grey_not_green(flagged):
     assert flagged[0]["T_UNKNOWN"] == "grey"
 
 
-def test_no_neighbour_is_green(flagged):
-    assert flagged[0]["T_LONELY"] == "green"
+def test_no_neighbour_is_unevaluated(flagged):
+    assert flagged[0]["T_LONELY"] == "grey"
 
 
 def test_pairs_are_directed():
@@ -100,7 +100,6 @@ def test_distance_and_window():
 
 def test_no_cross_chromosome_pairs():
     pairs = neighbour_pairs(GENES, window=10_000_000)
-    assert (pairs.target_gene.str[-1] != pairs.neighbour_gene.str[-1]).all() or True
     merged = pairs.merge(GENES, left_on="neighbour_gene", right_on="gene_symbol")
     assert (merged["chrom_x"] == merged["chrom_y"]).all()
 

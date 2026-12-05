@@ -33,7 +33,7 @@ def read_annotation(path) -> pd.DataFrame:
         return pd.read_csv(path, sep="\t")
 
     opener = gzip.open if path.endswith(".gz") else open
-    rows = {}
+    rows = []
     with opener(path, "rt") as handle:
         for line in handle:
             if line.startswith("#"):
@@ -48,12 +48,13 @@ def read_annotation(path) -> pd.DataFrame:
             )
             symbol = attrs.get("gene_name", "").strip('"')
             if symbol:
-                rows[symbol] = (
+                rows.append((
                     symbol, f[0], f[6],
                     int(f[3]) if f[6] == "+" else int(f[4]),
                     attrs.get("gene_biotype", attrs.get("gene_type", "")).strip('"'),
-                )
-    return pd.DataFrame(rows.values(), columns=["gene_symbol", "chrom", "strand", "tss", "biotype"])
+                    attrs.get("gene_id", "").strip('"'),
+                ))
+    return pd.DataFrame(rows, columns=["gene_symbol", "chrom", "strand", "tss", "biotype", "gene_id"])
 
 
 def neighbour_pairs(genes: pd.DataFrame, window: int = MAX_BP) -> pd.DataFrame:
@@ -88,7 +89,9 @@ def pool(evidence: pd.DataFrame, key=("target_gene", "neighbour_gene")) -> pd.Da
     """Random-effects pool per pair: DerSimonian-Laird tau^2, Hartung-Knapp variance."""
     key = list(key)
     df = evidence.dropna(subset=["effect", "effect_se"]).copy()
-    df = df[df["effect_se"] > 0]
+    df = df[np.isfinite(df.effect) & np.isfinite(df.effect_se) & df.effect_se.gt(0)]
+    if df.dataset.isna().any() or df.duplicated(key + ['dataset']).any():
+        raise ValueError('Expected one effect per pair per independent dataset')
     if df.empty:
         return pd.DataFrame(columns=key + ["effect", "ci_low", "ci_high", "i2", "k", "n_below"])
 
@@ -137,7 +140,7 @@ def pool(evidence: pd.DataFrame, key=("target_gene", "neighbour_gene")) -> pd.Da
         "i2": np.where(s["q"] > 0, np.maximum(0, (s["q"] - k + 1) / s["q"]), 0.0),
         "k": k,
     }, index=s.index)
-    out["n_below"] = evidence[evidence["effect"] <= CONSISTENT_EFFECT].groupby(key).size()
+    out["n_below"] = df[df["effect"] <= CONSISTENT_EFFECT].groupby(key).size()
     out["n_below"] = out["n_below"].fillna(0).astype(int)
     return out.reset_index()
 
@@ -148,8 +151,8 @@ ACTION = {
     "black": "do not attribute without orthogonal evidence",
     "red": "check the neighbour before believing the call",
     "amber": "collateral possible, inspect",
-    "grey": "no evidence either way, not evaluated",
-    "green": "measured, no collateral detected",
+    "grey": "insufficient evidence; see reason and coverage",
+    "green": "interval excludes the provisional repression threshold",
 }
 SEVERITY = {"black": 4, "red": 3, "amber": 2, "grey": 1, "green": 0}
 
@@ -180,7 +183,7 @@ def flag_pairs(pairs: pd.DataFrame) -> pd.DataFrame:
                 close,
                 p["effect"] <= AMBER_EFFECT,
                 p["modelled_effect"] <= AMBER_EFFECT,
-                (k >= GREEN_MIN_K),
+                (k >= GREEN_MIN_K) & (p.get("ci_low", np.nan) > AMBER_EFFECT),
             ],
             ["black", "black", "red", "amber", "amber", "green"],
             # grey, not green: no measurement is not an all-clear
@@ -213,7 +216,7 @@ def annotate(
     pooled = pool(evidence) if evidence is not None and len(evidence) else None
     if pooled is not None:
         pairs = pairs.merge(pooled, on=["target_gene", "neighbour_gene"], how="left")
-    for col in ("effect", "ci_high", "i2", "k", "n_below"):
+    for col in ("effect", "ci_low", "ci_high", "i2", "k", "n_below"):
         if col not in pairs.columns:
             pairs[col] = np.nan
 
@@ -238,8 +241,19 @@ def annotate(
         ),
         left_on=gene_column, right_on="target_gene", how="left",
     ).drop(columns=["target_gene"])
-    summary["flag"] = summary["flag"].fillna("green")
-    summary["action"] = summary["action"].fillna(ACTION["green"])
+    # Preserve the input even when the user's gene column is named target_gene.
+    if gene_column not in summary:
+        summary[gene_column] = hits[gene_column].to_numpy()
+    no_pair = summary.flag.isna()
+    summary['reason'] = summary.flag.map({'black':'high_priority', 'red':'close_neighbour',
+        'amber':'pooled_or_modelled_repression','green':'pooled_interval_excludes_repression',
+        'grey':'insufficient_evidence'})
+    summary.loc[no_pair,'reason'] = np.where(summary.loc[no_pair,gene_column].isin(genes.gene_symbol),
+                                               'no_neighbour_in_window','gene_not_found')
+    summary['flag'] = summary.flag.fillna('grey')
+    ambiguous = set(genes.loc[genes.gene_symbol.duplicated(keep=False), 'gene_symbol'])
+    summary.loc[summary[gene_column].isin(ambiguous), ['flag','reason','driver_gene','driver_distance_bp']] = ['grey','ambiguous_identifier',None,np.nan]
+    summary['action'] = summary.flag.map(ACTION)
     return summary, pairs
 
 
