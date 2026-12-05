@@ -47,11 +47,46 @@ def test_or_rule_boundaries_and_partial_coverage_green():
         'n_ratio_contexts':[1,2,2,2,1,2],'n_ratio_datasets':[1,2,2,2,1,2],
         'aggregate_contrast':[-.5,-.1,-.6,-.49,-1.,-.6],'mean_fractional_kd_ratio':[.8,.51,.7,.5,.8,.7]})
     hits=pd.DataFrame({'target':targets+['bad']}); h,p=annotate_reference(hits,genes,ref,min_contexts=2)
-    assert h.flag.tolist()==['amber','amber','amber','green','grey','red','green','grey']
+    assert h.flag.tolist()==['red','red','red','green','grey','red','green','grey']
     assert h.trigger.iloc[:4].tolist()==['absolute','relative','both','none']
     assert h.n_candidates.iloc[3]==2 and h.n_evaluable.iloc[3]==1
     assert h.n_either.iloc[5]==1
     assert h.reason.iloc[-2:].tolist()==['no_neighbour_in_window','gene_not_found']
+    assert h.coverage.iloc[3]=='partial'
+    assert h.coverage.iloc[-2:].tolist()==['no_candidates','unknown_locus']
+
+
+def test_same_neighbour_provenance_and_distance_boundaries():
+    from crispri_collateral.aggregate import annotate_reference
+    # Distant measured neighbour and unmeasured essential must stay separate.
+    examples={'split':[('E',1800,None),('N',8000,-.6)],'inner':[('E',1000,None)],
+              'outer':[('E',2000,-.1)],'out':[('E',2001,-.1)],
+              'two':[('E',500,None),('E2',30000,-.6)],'both':[('E',900,-.5)],
+              'far':[('E',50000,-.6)],'too_far':[('E',50001,-.6)],
+              'missing':[('E',1001,None)],'other_close':[('N',1000,None)]}
+    genes=[]; rows=[]; ess=[]
+    for target,values in examples.items():
+        genes.append((target,target,target,1,'+'))
+        for name,gap,effect in values:
+            gene=target+'_'+name
+            genes.append((gene,gene,target,gap+1,'-'))
+            if name.startswith('E'): ess.append(gene)
+            if effect is not None:
+                rows.append((target,gene,target,gene,target,gap<=50000,2,2,0,0,effect,float('nan')))
+    genes=pd.DataFrame(genes,columns=['gene_symbol','gid','chrom','tss','strand'])
+    ref=pd.DataFrame(rows,columns=['target_id','gene_id','target','gene','chrom','measurement_within_50kb',
+                                   'n_contexts','n_datasets','n_ratio_contexts','n_ratio_datasets',
+                                   'aggregate_contrast','mean_fractional_kd_ratio'])
+    h,_=annotate_reference(pd.DataFrame({'target':list(examples)}),genes,ref,min_contexts=2,
+                          essential=pd.DataFrame({'gene_symbol':ess,'scope':'common','essential':True}))
+    h=h.set_index('target')
+    assert h.flag.to_dict()==dict(split='red',inner='black',outer='amber',out='green',two='black',
+                                  both='black',far='black',too_far='green',missing='amber',other_close='red')
+    assert h.loc['split','driver_gene']=='split_N' and h.loc['split','nearest_essential_gene']=='split_E'
+    assert h.loc['two','driver_gene']=='two_E2' and h.loc['two','evidence_basis']=='repression'
+    assert h.loc['inner','evidence_basis']=='proximity' and h.loc['both','evidence_basis']=='proximity_and_repression'
+    assert h.loc['outer','measurement_outcome']=='not_crossed' and h.loc['missing','measurement_outcome']=='not_evaluable'
+    assert h.loc['inner','coverage']=='none' and pd.isna(h.loc['out','driver_gene'])
 
 
 def test_attaching_screen_context_preserves_input_target_id_and_flags():

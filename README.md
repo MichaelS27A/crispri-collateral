@@ -19,13 +19,16 @@ Calculate ratios before averaging; do not divide the average neighbour KD by the
 
 ## Colours and coverage
 
-- **Black:** an annotated common-essential neighbour within a 1 kb gene-TSS gap. **Red:** another neighbour within that gap. These proximity flags take priority. The effect columns remain visible for these hits.
-- **Amber (orange):** at least one directed neighbour pair meets the absolute **or** relative criterion, without a higher-priority proximity flag. `trigger` gives the branch for the nominated pair. At the hit level, `n_absolute`, `n_relative`, and `n_either` count supporting neighbours, which can be different pairs.
+- **Black:** a listed essential neighbour has an annotated gene-TSS gap ≤1,000 bp **or that same neighbour** meets either repression criterion in the atlas window. Essentiality of one gene cannot promote a measurement of another to black.
+- **Red:** without a black pair, a neighbour has a gene-TSS gap ≤1,000 bp or meets either repression criterion.
+- **Amber (orange):** without a black/red pair, a listed essential neighbour has a gene-TSS gap >1,000 and ≤2,000 bp. Used even if available measurements are below threshold. The 2 kb cutoff is a review policy, not a calibrated biological boundary. Other essential candidates are reported throughout the 50 kb search window.
 - **Green, `no_neighbour_in_window`:** the target maps to a known locus and has no candidate in the union of the annotated gene-TSS and atlas guide-based 50 kb windows.
 - **Green, `no_threshold_crossed_in_evaluable_pairs`:** at least one pair has sufficient data for at least one metric, and no evaluable metric of any candidate crosses its cutoff. It does not mean all neighbours or both metrics were measured. Check `n_candidates`, `n_evaluable`, `n_contrast_evaluable`, and `n_ratio_evaluable`. No confidence interval or absence claim is implied.
 - **Grey:** no pair has enough data for either metric, or mapping/geometry is insufficient. A gene that cannot be uniquely located is not an isolated locus.
 
-Each row of the pair output retains the contributing dataset counts and names **for each metric**. For the candidate shown on the hit row, the `screen_` fields (when requested) are measurements from that hit-list screen, not the aggregates used to set its colour. Among neighbours with the same colour, the representative is chosen by the smallest available gene-TSS gap, then locus ID. Review the pair table to see all qualifying neighbours.
+Each row of the pair output retains the contributing dataset counts and names **for each metric**. For the candidate shown on the hit row, the `screen_` fields (when requested) are measurements from that hit-list screen, not the aggregates used to set its colour. At equal colour a threshold-crossing neighbour takes priority, then the smallest annotated TSS gap, then locus ID. `driver_gene` names the neighbour responsible for a warning, not a proven driver of the phenotype. Its `evidence_basis` says whether proximity, repression or both independently support its colour; `measurement_outcome` distinguishes a crossing, an assessed non-crossing, and insufficient data. `trigger` names the qualifying metric. `n_either` counts all threshold-crossing neighbours, including those not selected. Hit-level `coverage` is complete only when both metrics were assessable for every candidate. Partial coverage, especially for green hits, is explicit. `nearest_essential_gene` and `nearest_essential_tss_gap_bp` describe the nearest listed essential with a known gene-TSS gap. The pair table includes every essential candidate, even if known only from the guide window and lacking a gene-TSS gap.
+
+These colours apply to the default atlas mode. The separate `--same-screen-only` diagnostic and `--evidence` independent-study pooling modes retain their own rules and should not be combined with these counts.
 
 ## Other inputs
 

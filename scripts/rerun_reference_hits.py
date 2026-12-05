@@ -12,7 +12,7 @@ import pandas as pd
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from crispri_collateral import __version__
-from crispri_collateral.aggregate import (annotate_reference, attach_dataset_values, prepare_measurements,
+from crispri_collateral.aggregate import (CLOSE_BP, ESSENTIAL_CAUTION_BP, annotate_reference, attach_dataset_values, prepare_measurements,
                                          reference_groups, summarise_measurements)
 from crispri_collateral.cli import DATA, _read
 from rerun_screen_hits import COLOURS, METHODS, digest
@@ -35,7 +35,13 @@ def run(source, prior, dest, reference, min_target_kd, min_contexts):
                 if h!=expected: raise ValueError(f'Frozen source changed: {path}')
                 hashes[str(path)]=h
             frozen[ds,m]=_read(source/src)
-            prior_flags[ds,m]=_read(prior/prev)[['target','flag','previous_flag']].rename(columns={'flag':'previous_screen_flag','previous_flag':'original_geometry_flag'})
+            last = _read(prior/prev)
+            if 'original_geometry_flag' in last:
+                previous = last[['target','flag','previous_screen_flag','original_geometry_flag']]
+            else:
+                previous = last[['target','flag','previous_flag']].rename(columns={'previous_flag':'original_geometry_flag'})
+                previous = previous.assign(previous_screen_flag=previous.flag)
+            prior_flags[ds,m] = previous.rename(columns={'flag':'previous_flag'})
     unique=pd.concat([f[['target']] for f in frozen.values()],ignore_index=True).drop_duplicates()
     h,p=annotate_reference(unique,genes,ref,min_contexts=min_contexts,
                            essential=_read(DATA/'common_essential.tsv'),aliases=_read(DATA/'legacy_symbol_map.tsv.gz'))
@@ -51,7 +57,7 @@ def run(source, prior, dest, reference, min_target_kd, min_contexts):
         for m in METHODS:
             f=frozen[ds,m]; flags=f.merge(by_screen,on='target',how='left',validate='one_to_one').merge(
                 prior_flags[ds,m],on='target',how='left',validate='one_to_one')
-            if not flags.target.equals(f.target) or not flags.flag.isin(COLOURS).all() or flags.previous_screen_flag.isna().any():
+            if not flags.target.equals(f.target) or not flags.flag.isin(COLOURS).all() or flags.previous_flag.isna().any():
                 raise ValueError(f'Missing or reordered hits: {ds}/{m}')
             flags.insert(0,'hit_list',m); flags.to_csv(folder/f'{m}_hits.tsv.gz',sep='\t',index=False)
             all_hits.append(flags); co=flags.flag.value_counts(); a=flags.n_absolute.gt(0); r=flags.n_relative.gt(0)
@@ -60,13 +66,18 @@ def run(source, prior, dest, reference, min_target_kd, min_contexts):
                 any_criterion=int((a|r).sum()),green_no_neighbour=int(flags.reason.eq('no_neighbour_in_window').sum())))
         print('Verified',ds,flush=True)
     table=pd.concat(all_hits,ignore_index=True);table.to_csv(dest/'all_hit_reviews.tsv.gz',sep='\t',index=False)
-    pd.DataFrame(stats).to_csv(dest/'screen_summary.tsv',sep='\t',index=False)
+    stats = pd.DataFrame(stats)
+    stats.to_csv(dest/'screen_summary.tsv',sep='\t',index=False)
+    stats.drop(columns='screen').groupby('hit_list').sum().to_csv(dest/'method_summary.tsv',sep='\t')
     table.groupby(['hit_list','flag','reason']).size().to_csv(dest/'flag_reasons.tsv',sep='\t',header=['n'])
-    table.groupby(['screen','hit_list','previous_screen_flag','flag']).size().to_csv(dest/'flag_transitions.tsv',sep='\t',header=['n'])
+    table.groupby(['screen','hit_list','flag','evidence_basis','measurement_outcome']).size().to_csv(dest/'flag_basis.tsv',sep='\t',header=['n'])
+    table.groupby(['screen','hit_list','previous_flag','flag']).size().to_csv(dest/'flag_transitions.tsv',sep='\t',header=['n'])
     (dest/'receipt.json').write_text(json.dumps(dict(package_version=__version__,
         commit=subprocess.check_output(['git','-C',str(ROOT),'rev-parse','HEAD'],text=True).strip(),
         groups=groups, min_target_fractional_kd_for_ratio=min_target_kd,minimum_contexts_per_metric=min_contexts,
         absolute_cutoff='mean matched contrast <= -0.5',relative_cutoff='mean of within-perturbation fractional KD ratios > 0.5',
+        proximity_bp=CLOSE_BP, essential_caution_bp=ESSENTIAL_CAUTION_BP,prior_directory=str(prior),
+        prior_commit=old['commit'], prior_receipt_sha256=digest(prior/'receipt.json'),
         python=sys.version, pandas=pd.__version__, numpy=np.__version__,slurm_job=os.environ.get('SLURM_JOB_ID'),
         frozen_inputs=hashes,reference_sha256={p.name:digest(p) for p in (DATA/'pairs_by_screen.tsv.gz',DATA/'gene_tss.tsv.gz',DATA/'legacy_symbol_map.tsv.gz',DATA/'common_essential.tsv')},
         outputs={str(p.relative_to(dest)):digest(p) for p in sorted(dest.rglob('*.tsv*'))}),indent=2)+'\n')

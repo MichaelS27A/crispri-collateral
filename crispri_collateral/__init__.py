@@ -5,6 +5,6 @@ from .core import (
     neighbour_pairs, pool, read_annotation,
 )
 
-__version__ = "0.1.0.dev2"
+__version__ = "0.1.0.dev3"
 __all__ = ["ACTION", "SEVERITY", "annotate", "annotate_screen", "annotate_reference", "pair_reference", "prepare_measurements", "summarise_measurements", "essential_set", "flag_pairs",
            "neighbour_pairs", "pool", "read_annotation", "__version__"]

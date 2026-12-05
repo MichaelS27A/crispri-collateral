@@ -9,6 +9,7 @@ KEY = ['target_id', 'gene_id']
 CELL_LINES = ('K562_GWPS_RAW_FULL', 'RPE1_RAW_FULL', 'HCT116', 'HEK293T', 'STEMCELL')
 TCELL = ('TCELL_Rest', 'TCELL_Stim8hr', 'TCELL_Stim48hr')
 RATIO_CUTOFF = 0.5
+ESSENTIAL_CAUTION_BP = 2_000
 
 
 def reference_groups(reference='all-eight'):
@@ -99,25 +100,39 @@ def annotate_reference(hits, genes, reference, *, min_contexts, essential=None, 
     pairs = pairs.assign(contrast_evaluable=ac, ratio_evaluable=rc, any_evaluable=ac|rc,
                          meets_absolute=absolute, meets_relative=relative, meets_either=absolute|relative)
     pairs['trigger'] = np.select([absolute&relative, absolute, relative], ['both','absolute','relative'], default='none')
-    pairs['flag'] = np.select([close & pairs.essential, close, absolute | relative, ac | rc],
+    measured = pairs.meets_either
+    warning = close | measured
+    caution = pairs.essential & pairs.gene_tss_gap_bp.le(ESSENTIAL_CAUTION_BP)
+    pairs['flag'] = np.select([pairs.essential & warning, warning, caution, ac | rc],
                               ['black','red','amber','green'], default='grey')
-    pairs['reason'] = np.select([close & pairs.essential, close, absolute | relative, ac | rc],
-        ['close_common_essential','close_neighbour','aggregate_' + pairs.trigger,
+    pairs['reason'] = np.select([close & pairs.essential, measured & pairs.essential, close, measured, caution, ac | rc],
+        ['close_common_essential','repressed_essential','close_neighbour','repressed_neighbour','near_essential',
          'no_threshold_crossed_in_evaluable_pairs'],default='insufficient_cross_dataset_coverage')
+    # Only evidence independently sufficient for this pair's assigned colour counts.
+    # At 1.5 kb, for example, black requires measured repression of this essential gene.
+    pairs['evidence_basis'] = np.select([close & measured, measured, close | caution],
+                                       ['proximity_and_repression','repression','proximity'], default='none')
+    pairs['measurement_outcome'] = np.select([measured, ac | rc], ['crossed','not_crossed'], default='not_evaluable')
     # After ruling out higher-priority flags, a measured non-crossing pair may
     # support descriptive green even with partial coverage; retain denominators.
     pairs['rank'] = pairs.flag.map({'black':4,'red':3,'amber':2,'green':1,'grey':0})
-    ordered = pairs.sort_values(['rank','gene_tss_gap_bp','gene_id'],ascending=[False,True,True],na_position='last')
+    ordered = pairs.sort_values(['rank','meets_either','gene_tss_gap_bp','gene_id'],
+                                ascending=[False,False,True,True],na_position='last')
     best = ordered.drop_duplicates('target_id').set_index('target_id')
     for dest, src in [('candidate_neighbour','neighbour_gene'),('candidate_neighbour_id','gene_id'),
-                      *[(c,c) for c in ('flag','reason','trigger','gene_tss_gap_bp','aggregate_contrast',
+                      *[(c,c) for c in ('flag','reason','trigger','evidence_basis','measurement_outcome','essential','gene_tss_gap_bp','aggregate_contrast',
                            'mean_fractional_kd_ratio','n_contexts','n_ratio_contexts')]]:
         summary[dest] = summary.resolved_target_id.map(best[src])
     counts = pairs.groupby('target_id').agg(n_candidates=('gene_id','size'), n_evaluable=('any_evaluable','sum'),
+        n_essential_candidates=('essential','sum'),
         n_contrast_evaluable=('contrast_evaluable','sum'), n_ratio_evaluable=('ratio_evaluable','sum'),
         n_absolute=('meets_absolute','sum'), n_relative=('meets_relative','sum'), n_either=('meets_either','sum'))
     for c in counts:
         summary[c] = summary.resolved_target_id.map(counts[c]).fillna(0).astype(int)
+    nearest = pairs.loc[pairs.essential & pairs.gene_tss_gap_bp.notna()].sort_values(
+        ['gene_tss_gap_bp','gene_id']).drop_duplicates('target_id').set_index('target_id')
+    for dest,src in [('nearest_essential_gene','neighbour_gene'),('nearest_essential_tss_gap_bp','gene_tss_gap_bp')]:
+        summary[dest] = summary.resolved_target_id.map(nearest[src])
     missing = summary.flag.isna()
     mapped = summary.resolved_target_id.isin(g.index[g.chrom.notna() & pd.to_numeric(g.tss, errors='coerce').notna()])
     summary['flag'] = summary.flag.astype('object'); summary['reason'] = summary.reason.astype('object')
@@ -126,6 +141,14 @@ def annotate_reference(hits, genes, reference, *, min_contexts, essential=None, 
         np.where(summary.loc[missing,'resolved_target_id'].isna(),summary.loc[missing,'identifier_status'],'incomplete_target_annotation'))
     incomplete = ~mapped & summary.resolved_target_id.notna() & summary.flag.eq('green')
     summary.loc[incomplete, ['flag','reason']] = ['grey','incomplete_target_annotation']
+    summary['evidence_basis'] = summary.evidence_basis.fillna('none')
+    summary['measurement_outcome'] = summary.measurement_outcome.fillna('not_applicable')
+    summary['driver_gene'] = summary.candidate_neighbour.where(summary.flag.isin(['black','red','amber']))
+    summary['coverage'] = np.select(
+        [summary.reason.eq('no_neighbour_in_window'), summary.n_candidates.eq(0) & ~mapped,
+         summary.n_evaluable.eq(0), summary.n_contrast_evaluable.eq(summary.n_candidates) &
+         summary.n_ratio_evaluable.eq(summary.n_candidates)],
+        ['no_candidates','unknown_locus','none','complete'], default='partial')
     summary['action'] = summary.flag.map(ACTION)
     return summary, ordered.drop(columns=['rank','within'])
 

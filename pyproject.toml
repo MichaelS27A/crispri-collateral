@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "crispri-collateral"
-version = "0.1.0.dev2"
+version = "0.1.0.dev3"
 description = "Flag CRISPRi screen hits whose signal may come from a genomic neighbour"
 readme = "README.md"
 requires-python = ">=3.10"
