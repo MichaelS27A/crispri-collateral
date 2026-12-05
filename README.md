@@ -19,6 +19,8 @@ Calculate ratios before averaging; do not divide the average neighbour KD by the
 
 ## Colours and coverage
 
+**How to read a per-screen repression percentage.** The screen and hit method select the denominator: all hits in that list, including hits with incomplete coverage. The numerator counts each hit once if **at least one** of its neighbours meets either expression cutoff above (`n_either > 0` in the hit table; `any_criterion` is the count in the screen summary). Use the column label **“Neighbour meets repression cutoff across datasets (%)”**. The minimum of two eligible datasets applies separately to each metric for the **same target–neighbour pair**. Its *mean* must cross the cutoff; two individual datasets need not cross it, and the hit-list screen need not supply a qualifying measurement. Proximity alone never contributes to this percentage. Distance-based warnings do contribute to the separate percentage of hits flagged for follow-up.
+
 - **Black:** a listed essential neighbour has an annotated gene-TSS gap ≤1,000 bp **or that same neighbour** meets either repression criterion in the atlas window. Essentiality of one gene cannot promote a measurement of another to black.
 - **Red:** without a black pair, a neighbour has a gene-TSS gap ≤1,000 bp or meets either repression criterion.
 - **Amber (orange):** without a black/red pair, a listed essential neighbour has a gene-TSS gap >1,000 and ≤2,000 bp. Used even if available measurements are below threshold. The 2 kb cutoff is a review policy, not a calibrated biological boundary. Other essential candidates are reported throughout the 50 kb search window.
