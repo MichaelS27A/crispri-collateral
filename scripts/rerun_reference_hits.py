@@ -18,10 +18,10 @@ from crispri_collateral.cli import DATA, _read
 from rerun_screen_hits import COLOURS, METHODS, digest
 
 
-def run(source, prior, dest, include_tcells, min_target_kd, min_contexts):
+def run(source, prior, dest, reference, min_target_kd, min_contexts):
     source, prior = source.resolve(), prior.resolve()
     inputs = dict(line.split('  ',1)[::-1] for line in (source/'checks/output_sha256.txt').read_text().splitlines())
-    old = json.loads((prior/'receipt.json').read_text()); groups = reference_groups(include_tcells)
+    old = json.loads((prior/'receipt.json').read_text()); groups = reference_groups(reference)
     atlas = _read(DATA/'pairs_by_screen.tsv.gz'); screens = sorted(atlas.dataset.unique())
     genes, rows = prepare_measurements(_read(DATA/'gene_tss.tsv.gz'), atlas, min_target_kd)
     ref = summarise_measurements(rows, groups)
@@ -75,7 +75,7 @@ def run(source, prior, dest, include_tcells, min_target_kd, min_contexts):
 if __name__=='__main__':
     parser=argparse.ArgumentParser(description=__doc__)
     for arg in ('source','prior','dest'):parser.add_argument(arg,type=Path)
-    parser.add_argument('--include-tcells',action='store_true')
+    parser.add_argument('--reference',choices=['all-eight','five-lines'],default='all-eight')
     parser.add_argument('--min-target-kd',type=float,default=.5)
     parser.add_argument('--min-contexts',type=int,default=2)
     run(**vars(parser.parse_args()))

@@ -29,7 +29,7 @@ def main(argv=None) -> int:
     p.add_argument("-g", "--genes", help="reference annotation (default: bundled GENCODE v43 TSV)")
     mode = p.add_mutually_exclusive_group()
     mode.add_argument("--screen", help="attach measurements from this hit-list screen; flags use the cross-dataset reference")
-    p.add_argument("--include-tcells", action="store_true", help="average eligible primary T-cell conditions as one additional reference context")
+    p.add_argument("--reference", choices=["all-eight","five-lines"], default="all-eight", help="reference datasets; each T-cell condition is a separate dataset in all-eight (default)")
     p.add_argument("--min-contexts", type=int, default=2, help="minimum reference contexts per metric (default: 2)")
     p.add_argument("--min-target-kd", type=float, default=.5, help="minimum fractional target knockdown for the ratio (default: 0.5)")
     p.add_argument("--same-screen-only", action="store_true", help="diagnostic single-screen contrast mode, without cross-dataset ratio flags")
@@ -60,7 +60,7 @@ def main(argv=None) -> int:
             hits, pairs = annotate_screen(hit_list, genes, atlas, args.screen, essentials, aliases)
         else:
             genes, rows = prepare_measurements(genes, atlas, args.min_target_kd)
-            groups = reference_groups(args.include_tcells)
+            groups = reference_groups(args.reference)
             ref = summarise_measurements(rows, groups)
             hits, pairs = annotate_reference(hit_list, genes, ref, min_contexts=args.min_contexts,
                 essential=essentials, aliases=aliases, cell_line=args.screen or args.cell_line)

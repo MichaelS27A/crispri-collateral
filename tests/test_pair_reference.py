@@ -63,3 +63,10 @@ def test_attaching_screen_context_preserves_input_target_id_and_flags():
                fractional_kd_ratio=.63,signed_matched_log2_ratio=-.64,ratio_status='eligible')
     h,_=attach_dataset_values(s,p,m,'X'); assert h.target_id.iat[0]=='original'
     assert h.flag.iat[0]=='amber' and h.screen_fractional_kd_ratio.iat[0]==.63
+
+
+def test_default_reference_counts_three_t_cell_conditions_separately():
+    from crispri_collateral.aggregate import reference_groups
+    groups=reference_groups(); assert len(groups)==len(set(groups.values()))==8
+    assert all(groups[s]==s for s in ['TCELL_Rest','TCELL_Stim8hr','TCELL_Stim48hr'])
+    assert len(reference_groups('five-lines'))==5

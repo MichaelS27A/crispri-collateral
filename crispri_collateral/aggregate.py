@@ -11,11 +11,12 @@ TCELL = ('TCELL_Rest', 'TCELL_Stim8hr', 'TCELL_Stim48hr')
 RATIO_CUTOFF = 0.5
 
 
-def reference_groups(include_tcells=False):
-    groups = {ds: ds for ds in CELL_LINES}
-    if include_tcells:
-        groups.update(dict.fromkeys(TCELL, 'primary_T_cells'))
-    return groups
+def reference_groups(reference='all-eight'):
+    """Each included dataset has its own vote, including all three T-cell conditions."""
+    if reference not in {'all-eight','five-lines'}:
+        raise ValueError('reference must be all-eight or five-lines')
+    names = CELL_LINES + TCELL if reference == 'all-eight' else CELL_LINES
+    return {name: name for name in names}
 
 
 def prepare_measurements(genes, atlas, min_target_kd):
