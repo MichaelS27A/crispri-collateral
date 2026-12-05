@@ -137,8 +137,9 @@ def attach_dataset_values(summary, pairs, rows, screen):
              'target_fraction_loss','neighbour_fraction_loss','fractional_kd_ratio','signed_matched_log2_ratio','ratio_status']
     local = rows.loc[rows.dataset.eq(screen), KEY + names].rename(columns={c:'screen_'+c for c in names})
     pairs = pairs.merge(local, on=KEY, how='left', validate='one_to_one')
-    summary = summary.merge(local, left_on=['resolved_target_id','candidate_neighbour_id'], right_on=KEY,
-                            how='left',validate='many_to_one').drop(columns=KEY)
+    hit_keys = {'target_id':'resolved_target_id', 'gene_id':'candidate_neighbour_id'}
+    summary = summary.merge(local.rename(columns=hit_keys), on=list(hit_keys.values()),
+                            how='left', validate='many_to_one')
     summary['screen'] = screen
     pairs['screen'] = screen
     return summary, pairs

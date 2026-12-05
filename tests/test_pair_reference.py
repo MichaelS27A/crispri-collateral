@@ -52,3 +52,14 @@ def test_or_rule_boundaries_and_partial_coverage_green():
     assert h.n_candidates.iloc[3]==2 and h.n_evaluable.iloc[3]==1
     assert h.n_either.iloc[5]==1
     assert h.reason.iloc[-2:].tolist()==['no_neighbour_in_window','gene_not_found']
+
+
+def test_attaching_screen_context_preserves_input_target_id_and_flags():
+    from crispri_collateral.aggregate import attach_dataset_values
+    s=pd.DataFrame({'target_id':['original'],'resolved_target_id':['A'],'candidate_neighbour_id':['B'],'flag':['amber']})
+    p=pd.DataFrame({'target_id':['A'],'gene_id':['B']})
+    m=p.assign(dataset='X',status='measurable',within=True,lfc=-.6,self_lfc=-1.1,trans_matched=-.7,
+               transcript_distance_bp=5000,target_fraction_loss=.54,neighbour_fraction_loss=.34,
+               fractional_kd_ratio=.63,signed_matched_log2_ratio=-.64,ratio_status='eligible')
+    h,_=attach_dataset_values(s,p,m,'X'); assert h.target_id.iat[0]=='original'
+    assert h.flag.iat[0]=='amber' and h.screen_fractional_kd_ratio.iat[0]==.63
