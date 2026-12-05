@@ -10,7 +10,7 @@ def setup_data():
         'gene_id':['A.2','B.1','C.1','L.1','D.1'], 'chrom':['1','1','1','2','1'],
         'strand':['+']*5, 'tss':[10000,10500,22000,40,90000]})
     atlas = pd.DataFrame([
-        ('S','C1ORFX','DISTAL','A','C','measurable',True,-.10,9000),
+        ('S','C1ORFX','DISTAL','A','C','measurable',True,-.50,9000),
         ('S','C1ORFX','Adjacent','A','B','not_expressed',True,-2.,400),
         ('S','C1ORFX','AtlasOnlyGap','A','D','measurable',True,-.70,3000),
         ('OTHER','C1ORFX','DISTAL','A','C','measurable',True,2.,8000)],
@@ -22,7 +22,7 @@ def setup_data():
 def test_all_candidates_one_screen_and_higher_priority_geometry():
     g,a=setup_data(); hits=pd.DataFrame({'target':['c1orfx','A.2','missing','NoPair']})
     h,p=annotate_screen(hits,g,a,'S'); assert list(h.target)==list(hits.target)
-    assert list(h.flag)==['red','red','grey','grey']
+    assert list(h.flag)==['red','red','grey','green']
     assert list(h.reason[-2:])==['gene_not_found','no_neighbour_in_window']
     assert list(h.n_meeting_repression_threshold)==[2,2,0,0]
     p=p.set_index('gene_id'); assert p.loc['C','flag']=='amber' and p.loc['D','flag']=='amber'
@@ -35,7 +35,7 @@ def test_intervals_required_and_all_neighbours_must_be_covered():
     a['trans_matched']=.02;a['contrast_ci95_low']=-.04;a['contrast_ci95_high']=.09;a['n_independent_replicates']=3
     hits=pd.DataFrame({'target':['C1orfX']})
     assert annotate_screen(hits,g,a,'S')[0].flag.iat[0]=='green'
-    a.loc[a.gene_id=='D','contrast_ci95_low']=-.1
+    a.loc[a.gene_id=='D','contrast_ci95_low']=-.5
     assert annotate_screen(hits,g,a,'S')[0].flag.iat[0]=='grey'
     a.loc[a.dataset=='S','trans_matched']=-.6
     assert annotate_screen(hits,g,a,'S')[0].flag.iat[0]=='amber'

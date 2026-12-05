@@ -20,13 +20,8 @@ def _bool(series):
     return values.isin(['true', '1'])
 
 
-def annotate_screen(hits, genes, atlas, screen, essential=None, aliases=None, gene_column=None):
-    """One row per input and per directed candidate; never pool the selected screen."""
-    col = gene_column or next((c for c in ('gene', 'gene_symbol', 'target', 'target_gene', 'symbol') if c in hits), None)
-    if col is None:
-        raise ValueError('No target gene column in hit list')
-    if screen not in set(atlas.dataset):
-        raise ValueError(f'Unknown atlas screen: {screen}')
+def _normalise_loci(genes, rows):
+    """Keep PAR copies distinct before grouping or resolving identifiers."""
     genes = genes.copy()
     if 'gene_id' not in genes:
         raise ValueError('Screen mode requires gene_id in the gene annotation')
@@ -36,7 +31,7 @@ def annotate_screen(hits, genes, atlas, screen, essential=None, aliases=None, ge
     if genes.gid.duplicated().any():
         raise ValueError('Annotation contains duplicate gene loci')
     g = genes.set_index('gid')
-    a = atlas.loc[atlas.dataset.eq(screen)].copy()
+    a = rows.copy()
     for key in ['target_id', 'gene_id']:
         if a[key].isna().any():
             raise ValueError(f'Missing atlas {key}')
@@ -45,8 +40,17 @@ def annotate_screen(hits, genes, atlas, screen, essential=None, aliases=None, ge
         y_copy = a[key] + '_PAR_Y'
         use_y = y_copy.isin(g.index) & a.chrom.astype(str).isin(['Y', 'chrY'])
         a.loc[use_y, key] = y_copy[use_y]
-    if a.duplicated(['target_id', 'gene_id']).any():
-        raise ValueError('Duplicate directed locus pair in selected screen')
+    return genes, a
+
+
+def _candidate_inventory(hits, genes, a, aliases=None, gene_column=None):
+    """Map input labels and join annotation and atlas candidates by directed locus ID."""
+    col = gene_column or next((c for c in ('gene', 'gene_symbol', 'target', 'target_gene', 'symbol') if c in hits), None)
+    if col is None:
+        raise ValueError('No target gene column in hit list')
+    g = genes.set_index('gid')
+    if a.duplicated(['target_id','gene_id']).any():
+        raise ValueError('Duplicate directed locus pair in atlas inventory')
     ids = defaultdict(set)
     def register(label, gid):
         if pd.notna(label) and pd.notna(gid):
@@ -91,6 +95,15 @@ def annotate_screen(hits, genes, atlas, screen, essential=None, aliases=None, ge
     candidates = pd.concat([geo[key],a.loc[a.within,key]]).drop_duplicates()
     pairs = candidates.merge(geo, how='left', on=key, validate='one_to_one').merge(
         a, how='left', on=key, validate='one_to_one', suffixes=('_annotation','_atlas'))
+    return summary, pairs, g
+
+
+def annotate_screen(hits, genes, atlas, screen, essential=None, aliases=None, gene_column=None):
+    """One row per input and per directed candidate using only the selected screen."""
+    if screen not in set(atlas.dataset):
+        raise ValueError(f'Unknown atlas screen: {screen}')
+    genes, a = _normalise_loci(genes, atlas.loc[atlas.dataset.eq(screen)])
+    summary, pairs, g = _candidate_inventory(hits, genes, a, aliases, gene_column)
     pairs['screen'] = screen
     pairs['target_gene'] = pairs.target_id.map(g.gene_symbol).combine_first(pairs.target)
     pairs['neighbour_gene'] = pairs.gene_id.map(g.gene_symbol).combine_first(pairs.gene)
@@ -128,11 +141,15 @@ def annotate_screen(hits, genes, atlas, screen, essential=None, aliases=None, ge
     counts = pairs.groupby('target_id').agg(n_candidates=('gene_id','size'),n_measurable=('screen_measurable','sum'),n_meeting_repression_threshold=('meets_screen_repression_threshold','sum'))
     for column in counts:
         summary[column] = summary.resolved_target_id.map(counts[column]).fillna(0).astype(int)
+    summary['reason'] = summary.reason.astype('object')
+    summary['flag'] = summary.flag.astype('object')
     missing = summary.flag.isna()
     summary.loc[missing,'reason'] = np.where(summary.loc[missing,'resolved_target_id'].isna(),
         summary.loc[missing,'identifier_status'], 'no_neighbour_in_window')
     summary.loc[missing,'flag'] = 'grey'
-    unknown_geometry = ~summary.resolved_target_id.isin(g.index) & summary.resolved_target_id.notna()
+    mapped = g.index[g.chrom.notna() & pd.to_numeric(g.tss, errors='coerce').notna()]
+    summary.loc[missing & summary.resolved_target_id.isin(mapped), 'flag'] = 'green'
+    unknown_geometry = ~summary.resolved_target_id.isin(mapped) & summary.resolved_target_id.notna()
     summary.loc[unknown_geometry & (missing | summary.flag.eq('green')), ['flag','reason']] = ['grey','incomplete_target_annotation']
     summary['action'] = summary.flag.map(ACTION)
     summary['screen'] = screen

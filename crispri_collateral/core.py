@@ -16,11 +16,11 @@ from scipy import stats
 # Thresholds. All PROVISIONAL: none has been calibrated.
 CLOSE_BP = 1_000          # within this, red on geometry alone
 MAX_BP = 50_000           # neighbours beyond this are ignored
-CONSISTENT_EFFECT = -0.25  # pooled effect at or below this can go black
+CONSISTENT_EFFECT = -0.50  # pooled effect at or below this can go black
 CONSISTENT_MIN_K = 3       # evaluable in at least this many datasets
 CONSISTENT_MIN_FRAC = 0.6  # fraction of datasets individually past the effect
 CONSISTENT_MAX_I2 = 0.75   # above this the pair is heterogeneous, not consistent
-AMBER_EFFECT = -0.10
+AMBER_EFFECT = -0.50
 GREEN_MIN_K = 3            # green needs this much support; less is grey
 
 
@@ -152,7 +152,7 @@ ACTION = {
     "red": "check the neighbour before believing the call",
     "amber": "collateral possible, inspect",
     "grey": "insufficient evidence; see reason and coverage",
-    "green": "interval excludes the provisional repression threshold",
+    "green": "no flag under the stated rule; see reason and coverage",
 }
 SEVERITY = {"black": 4, "red": 3, "amber": 2, "grey": 1, "green": 0}
 
@@ -251,6 +251,11 @@ def annotate(
     summary.loc[no_pair,'reason'] = np.where(summary.loc[no_pair,gene_column].isin(genes.gene_symbol),
                                                'no_neighbour_in_window','gene_not_found')
     summary['flag'] = summary.flag.fillna('grey')
+    has_coordinates = genes.chrom.notna() & pd.to_numeric(genes.tss, errors='coerce').notna()
+    known_empty = summary.reason.eq('no_neighbour_in_window')
+    complete = summary[gene_column].isin(genes.loc[has_coordinates, 'gene_symbol'])
+    summary.loc[known_empty & complete, 'flag'] = 'green'
+    summary.loc[known_empty & ~complete, 'reason'] = 'incomplete_target_annotation'
     ambiguous = set(genes.loc[genes.gene_symbol.duplicated(keep=False), 'gene_symbol'])
     summary.loc[summary[gene_column].isin(ambiguous), ['flag','reason','driver_gene','driver_distance_bp']] = ['grey','ambiguous_identifier',None,np.nan]
     summary['action'] = summary.flag.map(ACTION)

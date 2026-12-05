@@ -40,7 +40,7 @@ def _evidence(rows):
 
 EVIDENCE = _evidence([
     ("T_CLOSE", "N_CLOSE", [-1.2, -1.1, -0.9, -1.0]),
-    ("T_CONSIST", "N_CONSIST", [-0.42, -0.38, -0.45, -0.40]),
+    ("T_CONSIST", "N_CONSIST", [-0.62, -0.58, -0.65, -0.60]),
     ("T_CLEAN", "N_CLEAN", [-0.01, 0.02, -0.03, 0.00]),
 ])
 
@@ -78,8 +78,8 @@ def test_unmeasured_is_grey_not_green(flagged):
     assert flagged[0]["T_UNKNOWN"] == "grey"
 
 
-def test_no_neighbour_is_unevaluated(flagged):
-    assert flagged[0]["T_LONELY"] == "grey"
+def test_mapped_target_without_neighbour_is_green(flagged):
+    assert flagged[0]["T_LONELY"] == "green"
 
 
 def test_pairs_are_directed():
@@ -117,7 +117,7 @@ def test_pool_detects_heterogeneity():
 
 
 def test_pool_counts_datasets_below_threshold():
-    out = pool(_evidence([("A", "B", [-0.4, -0.3, -0.01, 0.0])]))
+    out = pool(_evidence([("A", "B", [-0.5, -0.7, -0.49, 0.0])]))
     assert out["n_below"].iloc[0] == 2
 
 
