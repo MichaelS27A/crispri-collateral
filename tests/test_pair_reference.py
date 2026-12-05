@@ -10,6 +10,8 @@ def test_averages_datasets_within_context_before_averaging_contexts():
                           'status':['measurable']*3 + ['not_measurable','measurable'],
                           'measurement_within_50kb':[True,True,True,True,False],
                           'trans_matched':[-1., .2, -.2, -9., -8.]})
+    atlas['self_lfc'] = -1.5
+    atlas['lfc'] = atlas.trans_matched
     groups = {'X':'X','T1':'T','T2':'T','M':'M','Y':'Y'}
     _, ref = pair_reference(genes,atlas,groups)
     row = ref.iloc[0]
@@ -18,3 +20,35 @@ def test_averages_datasets_within_context_before_averaging_contexts():
     assert set(row.datasets.split(',')) == {'X','T1','T2'}
     with pytest.raises(ValueError, match='Multiple measurements'):
         pair_reference(genes,pd.concat([atlas,atlas.iloc[:1]]),groups)
+
+
+def test_ratio_is_mean_of_fractional_kd_ratios_not_ratio_of_means():
+    import numpy as np
+    from crispri_collateral.aggregate import prepare_measurements, summarise_measurements
+    genes = pd.DataFrame({'gene_symbol':['A','B'], 'gene_id':['A','B'], 'chrom':['1','1']})
+    targets = [.5,.875,.02,0.,-.1]; neighbours = [.40,.35,.60,.60,.60]
+    a = pd.DataFrame({'dataset':list('VWXYZ'),'target_id':'A','gene_id':'B','target':'A','gene':'B','chrom':'1',
+        'status':'measurable','measurement_within_50kb':True,'self_lfc':np.log2(1-np.array(targets)),
+        'lfc':np.log2(1-np.array(neighbours)),'trans_matched':[-.1,-.3,-1.,-.6,-.7]})
+    _, rows=prepare_measurements(genes,a,.5)
+    assert rows.ratio_status.tolist()==['eligible','eligible','weak_target_kd','target_not_knocked_down','target_not_knocked_down']
+    r=summarise_measurements(rows,{s:s for s in a.dataset}).iloc[0]
+    assert r.mean_fractional_kd_ratio==pytest.approx((.8+.4)/2)
+    assert r.aggregate_contrast==pytest.approx(-.54)
+    assert (r.n_contexts,r.n_ratio_contexts)==(5,2)
+
+
+def test_or_rule_boundaries_and_partial_coverage_green():
+    from crispri_collateral.aggregate import annotate_reference
+    targets=['abs','rel','both','equal','missing_data','close','lonely']; pairs=targets[:-1]
+    genes=pd.DataFrame([(t,t,t,100_000,'+') for t in targets]+[(t+'_n',t+'_n',t,100_000+(700 if t=='close' else 10000),'-') for t in pairs]+[('unmeasured','unmeasured','equal',119000,'-')],columns=['gene_symbol','gid','chrom','tss','strand'])
+    ref=pd.DataFrame({'target_id':pairs,'gene_id':[t+'_n' for t in pairs],'target':pairs,'gene':[t+'_n' for t in pairs],
+        'chrom':pairs,'measurement_within_50kb':True,'n_contexts':[2,2,2,2,1,2],'n_datasets':[2,2,2,2,1,2],
+        'n_ratio_contexts':[1,2,2,2,1,2],'n_ratio_datasets':[1,2,2,2,1,2],
+        'aggregate_contrast':[-.5,-.1,-.6,-.49,-1.,-.6],'mean_fractional_kd_ratio':[.8,.51,.7,.5,.8,.7]})
+    hits=pd.DataFrame({'target':targets+['bad']}); h,p=annotate_reference(hits,genes,ref,min_contexts=2)
+    assert h.flag.tolist()==['amber','amber','amber','green','grey','red','green','grey']
+    assert h.trigger.iloc[:4].tolist()==['absolute','relative','both','none']
+    assert h.n_candidates.iloc[3]==2 and h.n_evaluable.iloc[3]==1
+    assert h.n_either.iloc[5]==1
+    assert h.reason.iloc[-2:].tolist()==['no_neighbour_in_window','gene_not_found']
