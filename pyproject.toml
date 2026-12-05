@@ -1,0 +1,29 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "crispri-collateral"
+version = "0.1.0.dev0"
+description = "Flag CRISPRi screen hits whose signal may come from a genomic neighbour"
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+authors = [{ name = "Michael Schoeber" }]
+dependencies = ["pandas>=2.0", "numpy>=1.24", "scipy>=1.10"]
+
+[project.optional-dependencies]
+dev = ["pytest>=7.0", "pyarrow>=12.0"]
+
+[project.scripts]
+crispri-collateral = "crispri_collateral.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["crispri_collateral*"]
+namespaces = false
+
+[tool.setuptools.package-data]
+crispri_collateral = ["data/*.tsv", "data/*.tsv.gz", "data/README.md", "data/SHA256SUMS"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
