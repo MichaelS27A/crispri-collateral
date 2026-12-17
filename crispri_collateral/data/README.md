@@ -1,27 +1,61 @@
-# Reference lists for CRISPRi collateral repression
+# Reference data
 
-Prepared 4 December 2026. These are lookup tables for a human hit list. They preserve the atlas's effect estimates and evidence labels; they do not compute traffic-light flags or identify the cause of a phenotype.
-
-| File | Rows | What to look up |
+| File | Rows | Contents |
 | --- | ---: | --- |
-| [pairs_by_screen.tsv.gz](pairs_by_screen.tsv.gz) | 346,003 | One directed pair per screen, including unevaluable records. `target` is the perturbed gene; `gene` is the neighbour. |
-| [pairs_aggregate.tsv.gz](pairs_aggregate.tsv.gz) | 51,371 | One directed pair from the five cell-line screens, with the mean and median matched contrast, the number of contributing screens, and the original recurrence results. |
-| [repeated_contrast_candidates.tsv.gz](repeated_contrast_candidates.tsv.gz) | 2,457 | The pipeline's existing shortlist: a matched contrast at or below −0.25 log₂ in at least two eligible cell-line screens. Includes close and distant pairs. |
-| [gene_tss.tsv.gz](gene_tss.tsv.gz) | 62,703 | One GENCODE gene record on chr1–22, X, Y or M, with gene ID, symbol, strand, biotype and strand-specific gene boundary (`tss`). |
-| [distinct_tss.tsv.gz](distinct_tss.tsv.gz) | 219,919 | Distinct annotated transcript starts for each gene. Multiple transcripts starting at the same position count once for that gene. |
-| [transcripts.tsv.gz](transcripts.tsv.gz) | 252,913 | Transcript IDs for each start, including MANE Select and Ensembl canonical flags. `tss_1based` is the transcription start; `translation_start_1based` is a different field. |
-| [common_essential.tsv](common_essential.tsv) | 1,523 | DepMap 24Q4 CRISPR-inferred common essentials: `gene_symbol`, `scope=common`, `essential=True`, `entrez_id`. An absent gene has no common-essential listing here. |
+| [pairs_by_screen.tsv.gz](pairs_by_screen.tsv.gz) | 346,003 | One directed target–neighbour pair per screen, including unevaluable pairs. This is the default input for the CLI. |
+| [pairs_aggregate.tsv.gz](pairs_aggregate.tsv.gz) | 51,371 | Upstream summary for the five cell lines. Includes mean and median matched contrasts, `n_screens` and recurrence results. |
+| [repeated_contrast_candidates.tsv.gz](repeated_contrast_candidates.tsv.gz) | 2,457 | Upstream shortlist with matched contrast ≤−0.25 log₂ in at least two eligible cell-line screens. No pairs passed the upstream BH or BY recurrence tests. |
+| [gene_tss.tsv.gz](gene_tss.tsv.gz) | 62,703 | GENCODE gene IDs, symbols, biotypes and strand-specific gene starts on chr1–22, X, Y and M. |
+| [distinct_tss.tsv.gz](distinct_tss.tsv.gz) | 219,919 | Distinct transcript starts per gene. |
+| [transcripts.tsv.gz](transcripts.tsv.gz) | 252,913 | Transcript IDs and starts, with MANE Select and Ensembl canonical flags. |
+| [common_essential.tsv](common_essential.tsv) | 1,523 | DepMap 24Q4 common essentials. Cell-line-specific calls are not included. |
+| [legacy_symbol_map.tsv.gz](legacy_symbol_map.tsv.gz) | | Historical symbol mappings, including ambiguous entries. |
+| [no_direct_v43_id.tsv](no_direct_v43_id.tsv) | 464 | Atlas IDs without a direct GENCODE v43 match, out of 24,039 distinct IDs. These IDs may still have measurements. |
 
-**Reading the pair tables.** The per-screen table includes K562, RPE1, HCT116, HEK293T, STEMCELL and the resting, 8-hour and 48-hour T-cell conditions. Use `status` to tell whether the pair was measurable. A numeric field can be present on a row that failed eligibility. `lfc` is the neighbour's log₂ fold change, `self_lfc` is the target's, and `trans_matched` is the neighbour LFC minus the expression-bin trans reference. The aggregate uses only cell-line rows marked `measurable` and `measurement_within_50kb`. Its `n_screens` is the denominator for that pair. The T-cell conditions remain individually accessible. The upstream run called no pairs recurrent after BH or BY adjustment; the descriptive shortlist is not a list of confirmed co-repression or confirmed long-range interactions.
+## Screen IDs
 
-**Distances.** The GENCODE v43 (Ensembl 109) annotation uses GRCh38, 1-based inclusive coordinates. The gene boundary is the start of the gene record on `+` and its end on `−`. A transcript start can lie elsewhere, and annotation alone does not establish promoter use in the user's cell line. In the atlas table `transcript_distance_bp` is guide anchor to neighbour transcript start (see `guide_source`); `transcript_start_gap_bp` is the closest start-to-start distance between the two genes. A gene-list-only lookup should identify the latter as annotation distance.
+Use these IDs with `--screen`:
 
-**Matching identifiers.** Keep the user's input symbol in the result. The atlas uses unversioned IDs while GENCODE includes version suffixes. Of 24,039 distinct target or neighbour IDs in the eight-screen table, 464 lack a direct primary GENCODE v43 ID match after removing the version. [no_direct_v43_id.tsv](no_direct_v43_id.tsv) lists them; it does not say that the corresponding measurements were absent. The existing [legacy_symbol_map.tsv.gz](legacy_symbol_map.tsv.gz) records historical symbols, mappings and ambiguities. A symbol that still cannot be resolved should be **grey (`gene_not_found`)**. Do not pick an arbitrary locus for an ambiguous symbol.
+| Screen | ID |
+| --- | --- |
+| K562 | `K562_GWPS_RAW_FULL` |
+| RPE1 | `RPE1_RAW_FULL` |
+| HCT116 | `HCT116` |
+| HEK293T | `HEK293T` |
+| KOLF2.1J | `STEMCELL` |
+| T cells, resting | `TCELL_Rest` |
+| T cells, 8 h | `TCELL_Stim8hr` |
+| T cells, 48 h | `TCELL_Stim48hr` |
 
-**Sources.** Pair data: `2026-12-02-pair-evidence-v2/pair_evidence/summary/` in the Perturbseq_Atlas analyses. `pairs_aggregate` is the original `pair_resource.tsv.gz`; `pairs_by_screen` preserves selected columns of `all_screen_measurements.tsv.gz`, including every row. The shortlist is `repeated_material_pairs.tsv` compressed without changing its contents. The source SHA-256 values for the aggregate and full measurements are `27f91cec82580e514ec521f84adc6539da341864d7c56070fcbe02018947a038` and `42a1280ea88dcc75758d8d4cef3afa05d821ad57fa03db7b18b2cef482f089c0`, respectively.
+## Columns and coordinates
 
-Coordinates: [GENCODE v43](https://www.gencodegenes.org/human/release_43.html); local sources `paper_CRISPRi/transcript_coordinate_reference_20261116/genes.gtf.gz` and `paper_CRISPRi/figures_definitive/reference/`. Symbols, Entrez IDs and common-essential status are from the Broad Institute's [DepMap 24Q4 Public release](https://doi.org/10.25452/figshare.plus.27993248.v1), [CRISPRInferredCommonEssentials.csv](https://ndownloader.figshare.com/files/51064916), CC BY 4.0. The file was reformatted into columns with publisher symbol casing preserved. The Achilles normalization controls are a different list.
+In the per-screen table, `target` is the perturbed gene and `gene` is its
+neighbour. `self_lfc` and `lfc` are their respective log₂ fold changes.
+`trans_matched` is the neighbour LFC minus the expression-matched reference
+on other chromosomes. Eligibility is set by `status` and
+`measurement_within_50kb`, even if a row contains numeric estimates.
 
-**Cell-line-specific essentiality:** no binary per-line calls are included. The matching release publishes [dependency probabilities](https://ndownloader.figshare.com/files/51064631) and a [model-to-cell-line table](https://ndownloader.figshare.com/files/51065297). These are distinct from the common-essential list. Neither an unmatched model nor a missing probability is evidence of non-essentiality.
+Coordinates are GRCh38, 1-based inclusive. Gene annotation uses the
+strand-specific 5′ boundary. `transcript_distance_bp` measures from the
+guide anchor to the neighbour's transcript start; `transcript_start_gap_bp`
+is the closest annotated transcript start-to-start gap between the two genes.
+In the transcript table, `tss_1based` is the transcription start.
 
-These are source lists, not a drop-in `--evidence` file for the current draft: its `effect` / `effect_se` input would re-pool the data. No standard errors have been invented for compatibility. File integrity can be checked with `sha256sum -c SHA256SUMS`.
+## Sources
+
+- Pair tables prepared 4 December 2026 from
+  `2026-12-02-pair-evidence-v2/pair_evidence/summary/` in the Perturbseq_Atlas
+  analyses. The packaged aggregate is the original `pair_resource.tsv.gz`.
+  The per-screen table preserves all rows and selected columns from
+  `all_screen_measurements.tsv.gz` (original SHA-256:
+  `42a1280ea88dcc75758d8d4cef3afa05d821ad57fa03db7b18b2cef482f089c0`).
+  The shortlist is `repeated_material_pairs.tsv`, compressed.
+- Coordinates: [GENCODE v43](https://www.gencodegenes.org/human/release_43.html)
+  (Ensembl 109). Local exports came from
+  `paper_CRISPRi/transcript_coordinate_reference_20261116/genes.gtf.gz` and
+  `paper_CRISPRi/figures_definitive/reference/`.
+- Common essentials: Broad Institute [DepMap 24Q4](https://doi.org/10.25452/figshare.plus.27993248.v1),
+  [CRISPRInferredCommonEssentials.csv](https://ndownloader.figshare.com/files/51064916),
+  CC BY 4.0. The table preserves publisher symbols and Entrez IDs.
+
+To verify the packaged files, run `sha256sum -c SHA256SUMS` in this directory.
