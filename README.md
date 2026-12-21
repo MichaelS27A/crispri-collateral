@@ -1,58 +1,155 @@
 # crispri-collateral
 
-Give `crispri-collateral` a hit list from a human CRISPRi screen. It shows
-which hits have a nearby gene worth checking before you assign the phenotype
-to the intended target. It uses gene positions, neighbour expression
-measurements from eight published datasets, and a list of common essential
-genes. The reference data come with the package.
+`crispri-collateral` flags hits from human CRISPRi screens that could be
+explained by repression of a neighbouring gene.
+
+## Why check neighbours?
+
+CRISPRi can reduce expression of genes near the intended target, a phenomenon
+called cis-spillover. If a neighbour also affects your readout, you can get a
+screen hit and draw the wrong conclusion about which gene caused it. This
+package gives you a way to check that possibility before choosing which hits to
+follow up. It uses annotated gene starts, measured expression changes from
+eight reference datasets, and a list of common essential genes.
 
 ## Install and run
 
-With Python 3.10 or newer:
+Use Python 3.10 or newer. Download or clone this repository, then run this
+from the checkout:
 
 ```bash
-git clone https://github.com/MichaelS27A/crispri-collateral.git
-cd crispri-collateral
 python -m pip install .
 ```
 
+The reference tables come with the package. You don't need to download
+the original screens to run it.
+
+**TODO: confirm** the PyPI install instructions once a release is available there.
+
+### Quick start
+
 Save your hits as `hits.tsv` or `hits.csv` with one row per hit and a `gene`
-column. Use gene symbols or Ensembl gene IDs. A minimal `hits.tsv` looks like this:
+column. Use human gene symbols or Ensembl gene IDs. Save this example as
+`hits.tsv`; the last entry intentionally does not map to a gene:
 
 ```text
 gene
 TP53
 CDK9
+GAPDH
+NOT_A_GENE
 ```
 
 ```bash
 crispri-collateral hits.tsv -o hit_flags.tsv
 ```
 
-Open `hit_flags.tsv` first. It keeps every input row and adds a `flag`, a
-`reason`, and the neighbour selected for review (`candidate_neighbour`).
-For a black or red flag, check `evidence_basis` to see whether it came from
-proximity, measured repression, or both. In this example, TP53 is red because
-WRAP53 meets a repression cutoff; CDK9 is red because MIR3960 is close.
-Open `hit_flags_pairs.tsv` to see the other candidates and the measurements
-behind each flag.
+Open `hit_flags.tsv` first. Here are the four rows, with the output trimmed
+to six columns:
+
+| `gene` | `flag` | `reason` | `candidate_neighbour` | `evidence_basis` | `coverage` |
+| --- | --- | --- | --- | --- | --- |
+| TP53 | red | `repressed_neighbour` | WRAP53 | repression | partial |
+| CDK9 | red | `close_neighbour` | MIR3960 | proximity | partial |
+| GAPDH | green | `no_threshold_crossed_in_evaluable_pairs` | NOP2 | none | partial |
+| NOT_A_GENE | grey | `gene_not_found` | | none | unknown_locus |
+
+The two red hits show why `evidence_basis` is useful. WRAP53 met a repression
+cutoff in the reference. MIR3960 triggered the proximity rule.
+Open `hit_flags_pairs.tsv` to see the other candidates.
 
 ## What the colours mean
 
-| Flag | What to look for |
+| Flag | Why it appears | What to do |
+| --- | --- | --- |
+| Black | A common essential neighbour is within 1 kb or meets a measured repression cutoff. | Check that neighbour before attributing the phenotype to the target. |
+| Red | A neighbour is within 1 kb or meets a measured repression cutoff, with no black flag. | Check `evidence_basis` to see what triggered the flag. |
+| Amber | A common essential neighbour is more than 1 kb and up to 2 kb away, with no black or red flag. | Keep that neighbour in mind when planning follow-up. |
+| Grey | The target could not be mapped reliably, or no candidate had enough evidence to assign another flag. | Check the gene ID, `reason`, and `coverage`. |
+| Green | A mapped target has no candidate in the lookup window, or at least one pair could be evaluated and no warning rule was met. | Check `reason` and `coverage` before treating the hit as clear. |
+
+Green with `reason=no_neighbour_in_window` means the lookup found no candidate.
+Green with `reason=no_threshold_crossed_in_evaluable_pairs` means the checked
+measurements did not trigger a flag. In the second case, `coverage=partial`
+means some candidate measurements were missing or could not be evaluated.
+
+The proximity rule uses the gap between annotated gene starts. The repression
+rules use measurements from at least two eligible reference datasets by
+default. See the [flagging guide](docs/flagging.md) for the exact cutoffs.
+
+## Input and output
+
+The default command accepts a TSV or CSV with a text `gene` column. Keep one
+row per hit. You can include other columns, such as a score or adjusted
+p-value; the hit table keeps them.
+
+| File | What's in it |
 | --- | --- |
-| Black | An essential neighbour is within 1 kb or meets a cutoff for measured repression. |
-| Red | A neighbour is within 1 kb or meets a repression cutoff, with no black flag. |
-| Amber | An essential neighbour is more than 1 kb and up to 2 kb away, with no black or red flag. |
-| Grey | The target could not be mapped reliably, or there was too little evidence to assign another flag. |
-| Green | No warning from the candidates that could be checked, or no candidate in the lookup window. See `coverage` for missing measurements. |
+| `hit_flags.tsv` | One row per input hit. Adds the selected neighbour, its flag, the reason, and a coverage summary for the hit. |
+| `hit_flags_pairs.tsv` | One row per directed target–neighbour candidate. Includes the gene IDs, `gene_tss_gap_bp` (distance in base pairs), `essential` (true or false), and the reference repression measurements and their dataset counts. |
 
-Proximity is measured between annotated gene starts. The repression cutoffs
-use measurements from at least two reference datasets by default. Essentiality
-uses the bundled DepMap common essential gene list.
+If your hits come from one of the reference screens, you can add its
+measurements to both tables:
 
-If your hit list comes from a reference screen, add `--screen K562_GWPS_RAW_FULL`
-or use the corresponding [screen ID](https://github.com/MichaelS27A/crispri-collateral/blob/main/crispri_collateral/data/README.md#screen-ids)
-to include measurements from that screen alongside the cross-dataset results.
-See the [flagging rules](https://github.com/MichaelS27A/crispri-collateral/blob/main/docs/flagging.md)
-for the exact cutoffs and output columns.
+```bash
+crispri-collateral hits.tsv --screen K562_GWPS_RAW_FULL -o k562_flags.tsv
+```
+
+Use the exact ID from the table below. `--screen` adds columns such as
+`screen_lfc` (neighbour log₂ fold change), `screen_self_lfc` (target log₂ fold
+change), and `screen_transcript_distance_bp` (guide to neighbour transcript
+start). The default flags still use the cross-dataset reference. If your screen
+isn't listed, leave `--screen` out.
+
+## Where the reference data come from
+
+The main reference is a bundled table of measured target–neighbour pairs, with
+distances and fold changes for each dataset where available. The CLI computes
+the cross-dataset summaries from this table. A separate five-cell-line summary
+is bundled for reference. The three T-cell conditions share donors; they are
+not three independent studies.
+
+| Dataset | Screen ID | Original study | Data portal |
+| --- | --- | --- | --- |
+| K562 | `K562_GWPS_RAW_FULL` | [Replogle et al., *Cell* (2022)][replogle] | [Perturb-seq browser][gwps-data] |
+| RPE1 | `RPE1_RAW_FULL` | [Replogle et al., *Cell* (2022)][replogle] | [Perturb-seq browser][gwps-data] |
+| HCT116 | `HCT116` | [Huang et al., *bioRxiv* (2025)][huang] | [X-Atlas/Orion on figshare][orion-data] |
+| HEK293T | `HEK293T` | [Huang et al., *bioRxiv* (2025)][huang] | [X-Atlas/Orion on figshare][orion-data] |
+| KOLF2.1J | `STEMCELL` | [Nourreddine et al., *Nature Biotechnology* (2026)][nourreddine] | [KOLF2.1J on figshare][kolf-data] |
+| Primary CD4+ T cells, resting | `TCELL_Rest` | [Zhu et al., *Cell* (2026)][zhu] | [CZI Virtual Cell Models][tcell-data] |
+| Primary CD4+ T cells, 8 h after stimulation | `TCELL_Stim8hr` | [Zhu et al., *Cell* (2026)][zhu] | [CZI Virtual Cell Models][tcell-data] |
+| Primary CD4+ T cells, 48 h after stimulation | `TCELL_Stim48hr` | [Zhu et al., *Cell* (2026)][zhu] | [CZI Virtual Cell Models][tcell-data] |
+
+Gene starts come from [GENCODE v43 for GRCh38][gencode]. The common essentials
+are from [Broad DepMap's 24Q4 public release][depmap] (CC BY 4.0).
+See the [full citations and table notes](docs/flagging.md#reference-sources).
+
+## Limitations
+
+A flag is a reason to check, not proof that the neighbour caused the phenotype
+or that your guide had an off-target effect. Gene-start distance is a proxy for
+where a guide acts. The default flags do not use the binding sites of the guides
+in your hit list. The reference measurements come from other experiments and
+may not carry over to your cells or assay. The package does not correct or
+deconvolve your measured effects.
+
+## Citation, license and contact
+
+When citing the package, include the version or Git commit you used. Please
+also cite the original studies for any reference datasets you discuss.
+
+- **Preprint:** TODO: add bioRxiv DOI.
+- **Software archive:** TODO: add the Zenodo version DOI.
+- **License:** The package metadata lists MIT. TODO: confirm and add the root `LICENSE` file before release.
+- **Contact:** Michael Schoeber. For questions about the package, use [GitHub Issues](https://github.com/MichaelS27A/crispri-collateral/issues).
+
+[replogle]: https://doi.org/10.1016/j.cell.2022.05.013
+[huang]: https://doi.org/10.1101/2025.06.11.659105
+[nourreddine]: https://doi.org/10.1038/s41587-026-03199-w
+[zhu]: https://doi.org/10.1016/j.cell.2026.08.002
+[gwps-data]: https://gwps.wi.mit.edu/
+[orion-data]: https://doi.org/10.25452/figshare.plus.29190726
+[kolf-data]: https://doi.org/10.25452/figshare.plus.27261219
+[tcell-data]: https://virtualcellmodels.cziscience.com/dataset/genome-scale-tcell-perturb-seq
+[gencode]: https://www.gencodegenes.org/human/release_43.html
+[depmap]: https://doi.org/10.25452/figshare.plus.27993248.v1
