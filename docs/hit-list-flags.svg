@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="214" viewBox="0 0 880 214"
+     role="img" aria-labelledby="title description">
+  <title id="title">Flag colours as a share of each hit list</title>
+  <desc id="description">The quick start has 2 red, 1 grey and 1 green hit. Black and red together account for 50% of the 4 hits. An illustrative list of 20 hits has 3 black, 5 red, 3 amber, 3 grey and 6 green. Black and red together account for 40%.</desc>
+  <rect width="880" height="214" rx="12" fill="#ffffff"/>
+  <g font-family="Arial, Liberation Sans, sans-serif" fill="#20252a">
+    <g font-size="16" font-weight="bold">
+      <text x="20" y="30">Hit list</text>
+      <text x="803" y="30" text-anchor="middle">Black + red</text>
+    </g>
+    <g font-size="15" fill="#48525d" text-anchor="middle">
+      <text x="148" y="30">0%</text>
+      <text x="293" y="30">25%</text>
+      <text x="438" y="30">50%</text>
+      <text x="583" y="30">75%</text>
+      <text x="728" y="30">100%</text>
+    </g>
+    <path d="M148 39V195 M293 39V195 M438 39V195 M583 39V195 M728 39V195" stroke="#d7dde2"/>
+    <g font-size="17" font-weight="bold">
+      <text x="20" y="75">Quick start</text>
+      <text x="20" y="155">Illustrative</text>
+    </g>
+    <g font-size="16" fill="#48525d">
+      <text x="20" y="97">4 hits</text>
+      <text x="20" y="177">20 hits</text>
+    </g>
+    <g stroke="#fff" stroke-width="1">
+      <rect x="148" y="50" width="290" height="60" fill="#B95750"/>
+      <rect x="438" y="50" width="145" height="60" fill="#B8BDC2"/>
+      <rect x="583" y="50" width="145" height="60" fill="#6F9581"/>
+      <rect x="148" y="130" width="87" height="60" fill="#25282B"/>
+      <rect x="235" y="130" width="145" height="60" fill="#B95750"/>
+      <rect x="380" y="130" width="87" height="60" fill="#D2AD4B"/>
+      <rect x="467" y="130" width="87" height="60" fill="#B8BDC2"/>
+      <rect x="554" y="130" width="174" height="60" fill="#6F9581"/>
+    </g>
+    <path d="M438 46V114 M380 126V194" stroke="#14191e" stroke-width="2.5"/>
+    <g font-weight="bold" text-anchor="middle">
+      <g font-size="18" fill="#10171c">
+        <text x="293" y="86" fill="#fff">2 red</text>
+        <text x="510.5" y="86">1 grey</text>
+        <text x="655.5" y="86">1 green</text>
+        <text x="191.5" y="166" fill="#fff">3 black</text>
+        <text x="307.5" y="166" fill="#fff">5 red</text>
+        <text x="423.5" y="166">3 amber</text>
+        <text x="510.5" y="166">3 grey</text>
+        <text x="641" y="166">6 green</text>
+      </g>
+      <g font-size="24">
+        <text x="803" y="88">50%</text>
+        <text x="803" y="168">40%</text>
+      </g>
+    </g>
+  </g>
+</svg>
