@@ -60,6 +60,18 @@ Open `hit_flags_pairs.tsv` to see the other candidates.
 
 ## What the colours mean
 
+![Quick start: 2 red, 1 grey, 1 green. Illustrative list: 3 black, 5 red, 3 amber, 3 grey, 6 green.](docs/hit-list-flags.svg)
+
+Each bar represents one hit list. **Width shows the share of hits** in each
+colour. The numbers inside the bar are counts. Each row of `hit_flags.tsv`
+counts once, even when several neighbours could explain the hit.
+
+The vertical line marks the end of **black + red**. In the quick start, both
+red hits together make up 2 of 4 hits (50%). The second bar uses made-up
+counts to show all five colours: 3 black plus 5 red gives 8 of 20 hits (40%).
+Proximity alone can trigger either colour, so this percentage doesn't tell
+you how often a neighbour was measurably repressed.
+
 | Flag | Why it appears | What to do |
 | --- | --- | --- |
 | Black | A common essential neighbour is within 1 kb or meets a measured repression cutoff. | Check that neighbour before attributing the phenotype to the target. |
@@ -124,6 +136,9 @@ Gene starts come from [GENCODE v43 for GRCh38][gencode]. The common essentials
 are from [Broad DepMap's 24Q4 public release][depmap] (CC BY 4.0).
 See the [full citations and table notes](docs/flagging.md#reference-sources).
 
+We will expand the reference as new genome-wide CRISPRi Perturb-seq datasets
+become publicly available.
+
 ## Limitations
 
 A flag is a reason to check, not proof that the neighbour caused the phenotype
@@ -133,7 +148,7 @@ in your hit list. The reference measurements come from other experiments and
 may not carry over to your cells or assay. The package does not correct or
 deconvolve your measured effects.
 
-## Citation, license and contact
+## Citation and license
 
 When citing the package, include the version or Git commit you used. Please
 also cite the original studies for any reference datasets you discuss.
@@ -141,7 +156,13 @@ also cite the original studies for any reference datasets you discuss.
 - **Preprint:** TODO: add bioRxiv DOI.
 - **Software archive:** TODO: add the Zenodo version DOI.
 - **License:** The package metadata lists MIT. TODO: confirm and add the root `LICENSE` file before release.
-- **Contact:** Michael Schoeber. For questions about the package, use [GitHub Issues](https://github.com/MichaelS27A/crispri-collateral/issues).
+
+## Maintainer
+
+Michael Schoeber · [mschoeber@cemm.oeaw.ac.at](mailto:mschoeber@cemm.oeaw.ac.at)
+
+For questions, bug reports, or suggestions for new datasets, open a
+[GitHub issue](https://github.com/MichaelS27A/crispri-collateral/issues).
 
 [replogle]: https://doi.org/10.1016/j.cell.2022.05.013
 [huang]: https://doi.org/10.1101/2025.06.11.659105
