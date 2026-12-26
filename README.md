@@ -14,17 +14,16 @@ eight reference datasets, and a list of common essential genes.
 
 ## Install and run
 
-Use Python 3.10 or newer. Download or clone this repository, then run this
-from the checkout:
+Use Python 3.10 or newer. Install the wheel from the [GitHub release](https://github.com/MichaelS27A/crispri-collateral/releases/tag/v0.1.0):
 
 ```bash
-python -m pip install .
+python -m pip install "https://github.com/MichaelS27A/crispri-collateral/releases/download/v0.1.0/crispri_collateral-0.1.0-py3-none-any.whl"
 ```
+
+From a local checkout, run `python -m pip install .`.
 
 The reference tables come with the package. You don't need to download
 the original screens to run it.
-
-**TODO: confirm** the PyPI install instructions once a release is available there.
 
 ### Quick start
 
@@ -150,12 +149,12 @@ deconvolve your measured effects.
 
 ## Citation and license
 
-When citing the package, include the version or Git commit you used. Please
-also cite the original studies for any reference datasets you discuss.
+Cite the [GitHub release](https://github.com/MichaelS27A/crispri-collateral/releases)
+or commit you used. Please also cite the original studies for any reference
+datasets you discuss.
 
-- **Preprint:** TODO: add bioRxiv DOI.
-- **Software archive:** TODO: add the Zenodo version DOI.
-- **License:** The package metadata lists MIT. TODO: confirm and add the root `LICENSE` file before release.
+The package code is released under the [MIT License](LICENSE). The bundled
+DepMap common essential list is available under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 
 ## Maintainer
 
