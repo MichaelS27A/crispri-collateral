@@ -1,4 +1,7 @@
-"""Apply a multi-context reference to the original energy and Mixscape hit lists."""
+"""Apply a multi-context reference to the original energy and Mixscape hit lists.
+
+Kept as a record of the analysis. The frozen input hit lists are not in this repository.
+"""
 import argparse
 import json
 import os

@@ -14,16 +14,19 @@ eight reference datasets, and a list of common essential genes.
 
 ## Install and run
 
-Use Python 3.10 or newer. Install the wheel from the [GitHub release](https://github.com/MichaelS27A/crispri-collateral/releases/tag/v0.1.0):
+Use Python 3.10 or newer. Install the wheel from the [GitHub release](https://github.com/MichaelS27A/crispri-collateral/releases/tag/v0.1.1):
 
 ```bash
-python -m pip install "https://github.com/MichaelS27A/crispri-collateral/releases/download/v0.1.0/crispri_collateral-0.1.0-py3-none-any.whl"
+python -m pip install "https://github.com/MichaelS27A/crispri-collateral/releases/download/v0.1.1/crispri_collateral-0.1.1-py3-none-any.whl"
 ```
 
 From a local checkout, run `python -m pip install .`.
 
 The reference tables come with the package. You don't need to download
 the original screens to run it.
+
+**The default reference tables are for non-commercial use only**
+([CC BY-NC-SA 4.0](LICENSE-DATA)). The code is MIT-licensed.
 
 ### Quick start
 
@@ -150,15 +153,33 @@ deconvolve your measured effects.
 ## Citation and license
 
 Cite the [GitHub release](https://github.com/MichaelS27A/crispri-collateral/releases)
-or commit you used. Please also cite the original studies for any reference
+or commit you used, and the preprint:
+
+> Schoeber MA, Villanueva A, Anagho-Mattanovich M, Thatikonda V, Leippe P,
+> Rendeiro AF, Superti-Furga G. Systematic collateral repression challenges
+> gene-level interpretation of CRISPRi screens. *bioRxiv* (2026).
+> https://doi.org/10.64898/2026.12.23.776411
+
+Please also cite the original studies for any reference
 datasets you discuss.
 
-The package code is released under the [MIT License](LICENSE). The bundled
-DepMap common essential list is available under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+The code and the bundled data have different licenses:
+
+| Part | License |
+| --- | --- |
+| Package code | [MIT](LICENSE) |
+| `pairs_by_screen`, `pairs_aggregate`, `repeated_contrast_candidates` | [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/): non-commercial use only, with credit, and adaptations shared under the same license |
+| DepMap common essential list | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| GENCODE-derived tables | GENCODE open-access data; see the source terms |
+
+The default command reads `pairs_by_screen`, so the default reference is for
+non-commercial use only. The pair tables have this license because they include
+values derived from X-Atlas/Orion (HCT116 and HEK293T). We modified the source
+data. See [LICENSE-DATA](LICENSE-DATA) for credits, source licenses and notices.
 
 ## Maintainer
 
-Michael Schoeber · [mschoeber@cemm.oeaw.ac.at](mailto:mschoeber@cemm.oeaw.ac.at)
+Michael A. Schoeber · [mschoeber@cemm.oeaw.ac.at](mailto:mschoeber@cemm.oeaw.ac.at)
 
 For questions, bug reports, or suggestions for new datasets, open a
 [GitHub issue](https://github.com/MichaelS27A/crispri-collateral/issues).

@@ -1,15 +1,16 @@
 [build-system]
-requires = ["setuptools>=68", "wheel"]
+requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
 name = "crispri-collateral"
-version = "0.1.0"
+version = "0.1.1"
 description = "Flag CRISPRi screen hits whose signal may come from a genomic neighbour"
 readme = "README.md"
 requires-python = ">=3.10"
-license = { text = "MIT" }
-authors = [{ name = "Michael Schoeber" }]
+license = "MIT AND CC-BY-NC-SA-4.0 AND CC-BY-4.0"
+license-files = ["LICENSE", "LICENSE-DATA"]
+authors = [{ name = "Michael A. Schoeber" }]
 dependencies = ["pandas>=2.0", "numpy>=1.24", "scipy>=1.10"]
 
 [project.optional-dependencies]

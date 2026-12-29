@@ -1,0 +1,32 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it and the accompanying preprint."
+title: crispri-collateral
+type: software
+version: 0.1.1
+license: MIT
+repository-code: "https://github.com/MichaelS27A/crispri-collateral"
+authors:
+  - family-names: Schoeber
+    given-names: Michael A.
+preferred-citation:
+  type: article
+  title: "Systematic collateral repression challenges gene-level interpretation of CRISPRi screens"
+  authors:
+    - family-names: Schoeber
+      given-names: Michael A.
+    - family-names: Villanueva
+      given-names: Ariadna
+    - family-names: Anagho-Mattanovich
+      given-names: Matthias
+    - family-names: Thatikonda
+      given-names: Venu
+    - family-names: Leippe
+      given-names: Philipp
+    - family-names: Rendeiro
+      given-names: André F.
+    - family-names: Superti-Furga
+      given-names: Giulio
+  journal: bioRxiv
+  year: 2026
+  doi: 10.64898/2026.12.23.776411
+  url: "https://doi.org/10.64898/2026.12.23.776411"

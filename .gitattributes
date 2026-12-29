@@ -1,0 +1,2 @@
+# Keep the bundled data byte-identical on every platform so SHA256SUMS verifies.
+crispri_collateral/data/** -text

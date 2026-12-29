@@ -1,4 +1,7 @@
-"""Re-annotate frozen per-screen hit lists; verify inputs and compare flags by target."""
+"""Re-annotate frozen per-screen hit lists; verify inputs and compare flags by target.
+
+Kept as a record of the analysis. The frozen input hit lists are not in this repository.
+"""
 import argparse
 import hashlib
 import json

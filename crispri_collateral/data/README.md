@@ -43,19 +43,23 @@ In the transcript table, `tss_1based` is the transcription start.
 
 ## Sources
 
-- Pair tables prepared 4 December 2026 from
-  `2026-12-02-pair-evidence-v2/pair_evidence/summary/` in the Perturbseq_Atlas
-  analyses. The packaged aggregate is the original `pair_resource.tsv.gz`.
-  The per-screen table preserves all rows and selected columns from
-  `all_screen_measurements.tsv.gz` (original SHA-256:
+- Pair tables were prepared on 4 December 2026 from our analysis of the eight
+  reference datasets. The per-screen table preserves all rows and selected
+  columns of the full measurement table (original SHA-256:
   `42a1280ea88dcc75758d8d4cef3afa05d821ad57fa03db7b18b2cef482f089c0`).
-  The shortlist is `repeated_material_pairs.tsv`, compressed.
 - Coordinates: [GENCODE v43](https://www.gencodegenes.org/human/release_43.html)
-  (Ensembl 109). Local exports came from
-  `paper_CRISPRi/transcript_coordinate_reference_20261116/genes.gtf.gz` and
-  `paper_CRISPRi/figures_definitive/reference/`.
+  (Ensembl 109).
 - Common essentials: Broad Institute [DepMap 24Q4](https://doi.org/10.25452/figshare.plus.27993248.v1),
   [CRISPRInferredCommonEssentials.csv](https://ndownloader.figshare.com/files/51064916),
   CC BY 4.0. The table preserves publisher symbols and Entrez IDs.
+
+## Licenses
+
+`pairs_by_screen.tsv.gz`, `pairs_aggregate.tsv.gz` and
+`repeated_contrast_candidates.tsv.gz` are licensed under
+[CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/) and are for
+non-commercial use only. The other tables keep their source terms. Credits,
+modifications and notices are in `LICENSE-DATA`, at the repository root and in
+the installed package metadata.
 
 To verify the packaged files, run `sha256sum -c SHA256SUMS` in this directory.
